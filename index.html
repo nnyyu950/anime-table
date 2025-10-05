@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Weekly Schedule</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .current-time {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .day-header {
+            background: linear-gradient(45deg, #f8fafc, #e2e8f0);
+            padding: 20px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #334155;
+            border-bottom: 2px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .today-header {
+            background: linear-gradient(45deg, #fef3c7, #fbbf24);
+            color: #92400e;
+            font-weight: 700;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.02);
+            }
+        }
+
+        .day-cell {
+            vertical-align: top;
+            padding: 20px;
+            border-right: 1px solid #e2e8f0;
+            background: #fafafa;
+            min-height: 400px;
+        }
+
+        .today-cell {
+            background: linear-gradient(135deg, #fff7ed, #fed7aa);
+            border-left: 4px solid #f97316;
+            border-right: 4px solid #f97316;
+        }
+
+        .anime-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .anime-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border-color: #4f46e5;
+        }
+
+        .today-anime {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border: 2px solid #f59e0b;
+            animation: glow 3s infinite;
+        }
+
+        @keyframes glow {
+
+            0%,
+            100% {
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            }
+
+            50% {
+                box-shadow: 0 8px 25px rgba(245, 158, 11, 0.3);
+            }
+        }
+
+        .anime-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1f2937;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .anime-time {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .anime-episode {
+            background: linear-gradient(45deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .anime-link {
+            display: inline-block;
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .anime-link:hover {
+            background: linear-gradient(45deg, #059669, #047857);
+            transform: scale(1.05);
+        }
+
+        .empty-day {
+            text-align: center;
+            color: #9ca3af;
+            font-style: italic;
+            padding: 40px 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .time-icon {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .day-cell {
+                padding: 15px;
+                min-height: 300px;
+            }
+
+            .anime-card {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>🎌 Anime Weekly Schedule</h1>
+                <div class="current-time">{{ currentTime }}</div>
+            </div>
+
+            <div v-if="loading" class="loading">
+                Loading anime schedule...
+            </div>
+
+            <table v-else class="schedule-table">
+                <thead>
+                    <tr>
+                        <th v-for="day in weekDays" :key="day"
+                            :class="['day-header', { 'today-header': isToday(day) }]">
+                            {{ day }}
+                            <span v-if="isToday(day)">📅 Today</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td v-for="day in weekDays" :key="day" :class="['day-cell', { 'today-cell': isToday(day) }]">
+
+                            <div v-if="getAnimeForDay(day).length === 0" class="empty-day">
+                                No anime scheduled
+                            </div>
+
+                            <div v-for="anime in getSortedAnimeForDay(day)" :key="`${anime.title}-${anime.time}`"
+                                :class="['anime-card', { 'today-anime': isToday(day) }]">
+
+                                <div class="anime-title">{{ anime.title }}</div>
+
+                                <div class="anime-time">
+                                    <svg class="time-icon" viewBox="0 0 20 20">
+                                        <path
+                                            d="M10 2C5.58 2 2 5.58 2 10s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zm.5-9H9v4l3.5 2.08.75-1.23-2.75-1.63V7z" />
+                                    </svg>
+                                    {{ anime.time }}
+                                </div>
+
+                                <div class="anime-episode">
+                                    Episode {{ anime.current_episode }}
+                                </div>
+
+                                <a :href="anime.link" target="_blank" rel="noopener noreferrer" class="anime-link"
+                                    @click.stop>
+                                    Watch Now 🚀
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    animeList: [],
+                    loading: true,
+                    currentTime: '',
+                    weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+                    today: ''
+                };
+            },
+
+            mounted() {
+                this.loadAnimeData();
+                this.updateCurrentTime();
+                this.setToday();
+
+                setInterval(this.updateCurrentTime, 1000);
+            },
+
+            methods: {
+                async loadAnimeData() {
+                    try {
+                        const response = await fetch('anime_data.json');
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        this.animeList = await response.json();
+                        this.loading = false;
+                    } catch (error) {
+                        console.error('Failed to load anime data:', error);
+                        this.animeList = [];
+                        this.loading = false;
+                    }
+                },
+
+                getAnimeForDay(day) {
+                    return this.animeList.filter(anime =>
+                        anime.weekday.toLowerCase() === day.toLowerCase()
+                    );
+                },
+
+                getSortedAnimeForDay(day) {
+                    return this.getAnimeForDay(day).sort((a, b) => {
+                        return a.time.localeCompare(b.time);
+                    });
+                },
+
+                isToday(day) {
+                    return day.toLowerCase() === this.today.toLowerCase();
+                },
+
+                setToday() {
+                    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+                    const today = new Date().getDay();
+                    this.today = days[today];
+                },
+
+                updateCurrentTime() {
+                    const now = new Date();
+                    this.currentTime = now.toLocaleString('en-US', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
